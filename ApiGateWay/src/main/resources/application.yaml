@@ -1,0 +1,139 @@
+server:
+  port: 9090
+  shutdown: graceful
+
+spring:
+  application:
+    name: API-GATEWAY
+
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+  # ==========================================
+  # Spring Boot Admin Client
+  # ==========================================
+  boot:
+    admin:
+      client:
+        url: http://admin-server:8085
+
+  # ==========================================
+  # Spring Cloud Gateway
+  # ==========================================
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+
+            - id: product-service
+              uri: lb://PRODUCT-SERVICE
+              predicates:
+                - Path=/api/products/**
+              filters:
+                - StripPrefix=2
+
+            - id: order-service
+              uri: lb://ORDER-SERVICE
+              predicates:
+                - Path=/api/orders/**
+              filters:
+                - StripPrefix=2
+
+            - id: eureka-server
+              uri: http://admin-server:8761
+              predicates:
+                - Path=/eureka/**
+
+            - id: admin-server
+              uri: lb://ADMIN-SERVER
+              predicates:
+                - Path=/admin/**
+              filters:
+                - StripPrefix=1
+      discovery:
+        locator:
+          enabled: false
+
+# ==========================================
+# Eureka Client
+# ==========================================
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+
+    service-url:
+      defaultZone: http://eureka-service:8761/eureka/
+
+    registry-fetch-interval-seconds: 10
+
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 10
+    lease-expiration-duration-in-seconds: 30
+
+# ==========================================
+# Actuator
+# ==========================================
+management:
+  endpoints:
+    web:
+      base-path: /actuator
+
+      exposure:
+        include:
+          - health
+          - info
+          - metrics
+          - loggers
+          - threaddump
+
+  endpoint:
+    health:
+      probes:
+        enabled: true
+        add-additional-paths: true
+      show-details: never
+
+    info:
+      enabled: true
+
+    metrics:
+      enabled: true
+
+    loggers:
+      enabled: true
+
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+
+  info:
+    env:
+      enabled: true
+    java:
+      enabled: true
+    os:
+      enabled: true
+
+# ==========================================
+# Logging
+# ==========================================
+logging:
+  level:
+    root: INFO
+    org.springframework.cloud.gateway: INFO
+    org.springframework.cloud.loadbalancer: INFO
+    com.netflix.discovery: INFO
+
+# ==========================================
+# Application Information
+# ==========================================
+info:
+  app:
+    name: ${spring.application.name}
+    description: API Gateway
+    version: ${project.version}
